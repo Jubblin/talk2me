@@ -1,11 +1,17 @@
 import { Redirect } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 import { useActiveUser } from '../data/ActiveUserProvider';
+import { useSync } from '../sync/SyncProvider';
 
-/** Open the active communicator's home board, or the carer area if there is none yet. */
+/**
+ * A carer's device opens on the dashboard. A talking device opens the active
+ * communicator's home board, or the carer area if there is none yet.
+ */
 export default function Index() {
   const { user, loading } = useActiveUser();
-  if (loading) {
+  const { mode, modeReady } = useSync();
+  if (modeReady && mode === 'care') return <Redirect href="/carer/dashboard" />;
+  if (loading || !modeReady) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator size="large" accessibilityLabel="Loading" />

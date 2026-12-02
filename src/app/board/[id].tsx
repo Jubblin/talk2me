@@ -11,6 +11,7 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useActiveUser } from '../../data/ActiveUserProvider';
+import { useSync } from '../../sync/SyncProvider';
 import { useFocusedData, useStore } from '../../data/hooks';
 import type { BoardSymbol } from '../../data/models';
 import { createTapGate, pressSymbol, spokenTextOf } from '../../data/press';
@@ -27,6 +28,7 @@ export default function BoardScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const store = useStore();
   const { user, settings, contentVersion } = useActiveUser();
+  const { tapLogged } = useSync();
   const { data } = useFocusedData(
     async (s) => {
       const board = await s.getBoard(id);
@@ -45,13 +47,14 @@ export default function BoardScreen() {
       setLastSpoken(spokenTextOf(symbol));
       pressSymbol(symbol, {
         speak: (text) => speak(text, settings),
-        log: (s) => (user ? store.logTap(user.id, s) : Promise.resolve()),
+        // Saved locally first, then sent to carers straight away when online.
+        log: (s) => (user ? store.logTap(user.id, s).then(tapLogged) : Promise.resolve()),
         goToBoard: (boardId) => router.push({ pathname: '/board/[id]', params: { id: boardId } }),
         openUrl: (url) => void openLink(url),
         onError: (e) => console.warn('Could not log tap', e),
       });
     },
-    [gate, store, user, settings],
+    [gate, store, user, settings, tapLogged],
   );
 
   const columns = data?.board?.columns ?? 4;

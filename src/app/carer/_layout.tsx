@@ -15,6 +15,9 @@ export default function CarerLayout() {
       <Stack.Screen name="board/[id]" options={{ title: 'Edit board' }} />
       <Stack.Screen name="symbol/[id]" options={{ title: 'Edit picture' }} />
       <Stack.Screen name="activity" options={{ title: 'Activity' }} />
+      <Stack.Screen name="account" options={{ title: 'Account and sync' }} />
+      <Stack.Screen name="sharing" options={{ title: 'Carers' }} />
+      <Stack.Screen name="dashboard" options={{ title: 'Dashboard' }} />
     </Stack>
   );
 }
