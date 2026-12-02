@@ -3,18 +3,32 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useActiveUser } from '../../../data/ActiveUserProvider';
 import { useFocusedData, useStore } from '../../../data/hooks';
-import type { BoardSymbol } from '../../../data/models';
+import type { Board, BoardSymbol, TileSpacing } from '../../../data/models';
 import { fillMissingPictures } from '../../../data/seed';
 import { bestPictogram } from '../../../lib/arasaac';
 import { confirm, notify } from '../../../lib/confirm';
 import { cachePictogram } from '../../../lib/images';
 import { colors, minTarget } from '../../../lib/theme';
 import { SymbolImage } from '../../../components/SymbolImage';
+import { GridPreview } from '../../../components/GridPreview';
+import { GRID_PRESETS, describeGrid, gridLayout, presetFor } from '../../../lib/gridLayout';
+import { effectiveFit } from '../../../lib/imageFit';
 import { Button, Choice, Field, Muted, Screen, Section } from '../../../components/ui';
 
-const COLUMN_CHOICES = ['2', '3', '4', '5', '6', '8'];
+const COLUMN_CHOICES = ['1', '2', '3', '4', '5', '6', '7', '8', '10', '12'];
+const ROW_CHOICES = ['scroll', '1', '2', '3', '4', '5', '6', '8'];
+const SPACING_CHOICES: { value: TileSpacing; label: string }[] = [
+  { value: 'small', label: 'Small' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'large', label: 'Large' },
+];
 
-/** Edit one board: name, grid size, and the order and content of its pictures. */
+/** Grid space on a small, low-end Android phone held upright (360 × 640 screen). */
+const SMALL_PHONE = { width: 360, height: 470 };
+
+type Layout = Pick<Board, 'columns' | 'rows' | 'spacing'>;
+
+/** Edit one board: name, grid layout, and the order and content of its pictures. */
 export default function EditBoard() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const store = useStore();
@@ -102,20 +116,23 @@ export default function EditBoard() {
             }}
           />
         </View>
-        <Choice
-          label="Pictures per row"
-          value={String(board?.columns ?? 4)}
-          options={COLUMN_CHOICES.map((c) => ({ value: c, label: c }))}
-          onChange={async (c) => {
-            await store.updateBoard(id, { columns: Number(c) });
-            await reload();
-          }}
-        />
-        <Button
-          label="Try this board"
-          onPress={() => router.push({ pathname: '/board/[id]', params: { id } })}
-        />
       </Section>
+
+      {board && (
+        <Section title="Grid size">
+          <GridEditor
+            layout={board}
+            onChange={async (patch) => {
+              await store.updateBoard(id, patch);
+              await reload();
+            }}
+          />
+        </Section>
+      )}
+      <Button
+        label="Try this board"
+        onPress={() => router.push({ pathname: '/board/[id]', params: { id } })}
+      />
 
       <Section title={`Pictures (${data?.symbols.length ?? 0})`}>
         <Button
@@ -147,7 +164,7 @@ export default function EditBoard() {
               <View
                 style={[styles.thumb, { backgroundColor: s.backgroundColor ?? colors.surface }]}
               >
-                <SymbolImage symbol={s} style={styles.thumbImage} />
+                <SymbolImage symbol={s} fit={effectiveFit(s)} style={styles.thumbImage} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.label}>{s.label}</Text>
@@ -185,7 +202,99 @@ export default function EditBoard() {
   );
 }
 
+/** Presets for quick setup, then fine control of columns, rows and spacing. */
+function GridEditor({
+  layout,
+  onChange,
+}: {
+  layout: Layout;
+  onChange(patch: Partial<Layout>): void;
+}) {
+  const current = presetFor(layout);
+  const small = gridLayout({ ...SMALL_PHONE, ...layout });
+  return (
+    <>
+      <View style={styles.presets} accessibilityRole="radiogroup" accessibilityLabel="Quick sizes">
+        {GRID_PRESETS.map((p) => {
+          const selected = current?.name === p.name;
+          return (
+            <Pressable
+              key={p.name}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              accessibilityLabel={`${p.name}: ${p.description}`}
+              onPress={() => onChange({ columns: p.columns, rows: p.rows, spacing: p.spacing })}
+              style={[styles.preset, selected && styles.presetOn]}
+            >
+              <GridPreview layout={p} width={64} height={88} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.presetName}>{p.name}</Text>
+                <Text style={styles.presetDetail}>{p.description}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={styles.custom}>
+        <GridPreview layout={layout} width={120} height={168} />
+        <View style={{ flex: 1, minWidth: 160 }}>
+          <Text style={styles.label}>{describeGrid(layout)}</Text>
+          <Muted>
+            {layout.rows
+              ? 'Tiles stretch so every row fits on the screen. More pictures scroll a row at a time.'
+              : 'Square tiles fill the width. More pictures scroll.'}
+          </Muted>
+          {small.reduced && (
+            <Muted>
+              {`On a small phone this shows as ${describeGrid(small)}, so tiles stay big enough to press.`}
+            </Muted>
+          )}
+        </View>
+      </View>
+
+      <Choice
+        label="Pictures per row"
+        value={String(layout.columns)}
+        options={COLUMN_CHOICES.map((c) => ({ value: c, label: c }))}
+        onChange={(c) => onChange({ columns: Number(c) })}
+      />
+      <Choice
+        label="Rows on one screen"
+        value={layout.rows ? String(layout.rows) : 'scroll'}
+        options={ROW_CHOICES.map((r) => ({ value: r, label: r === 'scroll' ? 'Any (scroll)' : r }))}
+        onChange={(r) => onChange({ rows: r === 'scroll' ? null : Number(r) })}
+      />
+      <Choice
+        label="Space between pictures"
+        value={layout.spacing}
+        options={SPACING_CHOICES}
+        onChange={(spacing) => onChange({ spacing })}
+      />
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
+  presets: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  preset: {
+    flexGrow: 1,
+    // One per row on a phone, two side by side on a tablet.
+    flexBasis: 280,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: minTarget,
+    padding: 8,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  presetOn: { borderColor: colors.primary, borderWidth: 4, padding: 6 },
+  presetName: { fontSize: 17, fontWeight: '800', color: colors.text },
+  presetDetail: { fontSize: 13, color: colors.muted },
+  custom: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14 },
   inline: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   rowMain: {

@@ -83,16 +83,17 @@ The communicator's whole world: a grid of picture tiles. Tapping a tile speaks i
 </tr>
 </table>
 
-| Part         | Behaviour                                                                                                                                                         |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Top bar      | **Home** (⌂) goes back to the person's home board. **Back** (←) goes to the previous board. Both dim when they would do nothing. The board name is in the middle. |
-| ⚙            | A single tap shows a hint ("Carers: press and hold ⚙ to edit"). Press and hold for 1.5 seconds to open the carer area.                                            |
-| Spoken bar   | Shows the last thing said. Tap it (🔊) to say it again.                                                                                                           |
-| Speak tile   | Plain tile. Speaks its "what it says" text, or the word if that is empty.                                                                                         |
-| Folder tile  | Purple border and ▸. Speaks its word and opens another board.                                                                                                     |
-| Link tile    | ↗ in the corner. Speaks its word, then opens an app link (`spotify:`, `whatsapp://`) or a website. On the web it opens a new tab so the board stays open.         |
-| Grid         | Pictures per row is set per board (2 to 8). Tiles are at least 56 points. Repeat taps inside the tap delay are ignored.                                           |
-| Tile colours | Fitzgerald key: yellow people, green actions, blue describing, orange things, pink social, purple folders, red stop or urgent.                                    |
+| Part         | Behaviour                                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Top bar      | **Home** (⌂) goes back to the person's home board. **Back** (←) goes to the previous board. Both dim when they would do nothing. The board name is in the middle.               |
+| ⚙            | A single tap shows a hint ("Carers: press and hold ⚙ to edit"). Press and hold for 1.5 seconds to open the carer area.                                                          |
+| Spoken bar   | Shows the last thing said. Tap it (🔊) to say it again.                                                                                                                         |
+| Speak tile   | Plain tile. Speaks its "what it says" text, or the word if that is empty.                                                                                                       |
+| Folder tile  | Purple border and ▸. Speaks its word and opens another board.                                                                                                                   |
+| Link tile    | ↗ in the corner. Speaks its word, then opens an app link (`spotify:`, `whatsapp://`) or a website. On the web it opens a new tab so the board stays open.                       |
+| Grid         | Set per board: pictures per row (1 to 12), rows on one screen (or scroll) and space between tiles. See [Grid sizes](#grid-sizes). Repeat taps inside the tap delay are ignored. |
+| Photo tile   | A photo fills the tile edge to edge, with its word on a white band along the bottom and the tile colour as a frame. A carer can switch a photo to show whole instead.           |
+| Tile colours | Fitzgerald key: yellow people, green actions, blue describing, orange things, pink social, purple folders, red stop or urgent.                                                  |
 
 **Other states**
 
@@ -110,8 +111,25 @@ The communicator's whole world: a grid of picture tiles. Tapping a tile speaks i
 </table>
 
 - **First run offline:** the starter boards are created with word-only tiles. Pictures are added in the background the next time ARASAAC can be reached, or a carer can press "Find ARASAAC pictures" on the board.
-- **After carer edits:** a symbol picked from ARASAAC (Cup), a library photo (My mug) and a camera photo set to open a website (YouTube, with ↗).
+- **After carer edits:** a symbol picked from ARASAAC (Cup), a library photo (My mug) and a camera photo set to open a website (YouTube, with ↗). The photos fill their tiles.
 - **Empty board:** "This board is empty. A carer can add pictures from ⚙." A deleted board shows "This board was removed. Press Home to go back."
+
+### Grid sizes
+
+Each board has its own grid, so a person can have a simple 2 × 2 choice board and a dense word board side by side.
+
+<table>
+<tr>
+<td align="center"><img src="screens/board-grid-extra-large.png" width="250" alt="Home board as a 2 by 2 grid of very large tiles"><br><b>Extra large (2 × 2)</b></td>
+<td align="center"><img src="screens/board-grid-small.png" width="250" alt="Home board as a 6 by 5 grid"><br><b>Small (6 × 5)</b></td>
+<td align="center"><img src="screens/board-grid-small-narrow-phone.png" width="250" alt="The 6 by 5 board on a 320 point wide phone, showing 5 columns"><br><b>Small on a 320 pt phone</b></td>
+</tr>
+</table>
+
+- **Rows on one screen:** with a number set, tiles stretch (they need not be square) so that many rows fill the screen below the spoken bar. More pictures scroll a whole row at a time. With **Any (scroll)**, tiles are square and fill the width, as before.
+- **Space between pictures:** small (4 pt), medium (8 pt) or large (16 pt). Wide gaps reduce presses on the wrong tile for people with limited hand control.
+- **Never too small to press:** if a screen is too small for the carer's choice, Talk2Me draws fewer columns or rows so that every tile stays at least 56 points. The 6 × 5 board above shows 5 columns on a 320 point wide phone. The carer's choice is kept and used in full on larger screens.
+- **Words fit:** the word under a picture grows with the tile but is shrunk (to no less than 10 pt) so its longest word is not split across lines.
 
 ### Start and loading
 
@@ -150,9 +168,16 @@ Settings are saved per person as soon as they change.
 <td align="center" valign="top"><img src="screens/carer-edit-board-after.png" width="250" alt="Edit Home board with three new pictures"><br><b>After adding pictures</b></td>
 <td align="center" valign="top"><img src="screens/carer-edit-board-new.png" width="250" alt="Edit a new empty School board"><br><b>New empty board</b></td>
 </tr>
+<tr>
+<td align="center" valign="top"><img src="screens/carer-edit-board-grid.png" width="250" alt="Edit Home board with the Extra large grid preset chosen"><br><b>Extra large grid chosen</b></td>
+<td></td>
+<td></td>
+</tr>
 </table>
 
-- **Board:** rename, pictures per row (2, 3, 4, 5, 6 or 8) and **Try this board**, which opens it as the communicator sees it.
+- **Board:** rename.
+- **Grid size:** four quick sizes, each with a small drawing of the layout: **Extra large** (2 × 2, wide gaps, for limited hand control), **Large** (3 × 3, wide gaps), **Medium** (4 across, scrolls; the default) and **Small** (6 × 5 on one screen, small gaps). Below them, a larger drawing of the current layout, a line describing it, and a note when a small phone would show fewer columns or rows. Then fine control: **Pictures per row** (1 to 8, 10 or 12), **Rows on one screen** (Any (scroll), 1 to 6 or 8) and **Space between pictures** (Small, Medium, Large). Changes save straight away.
+- **Try this board** opens it as the communicator sees it.
 - **Pictures:** **Add a picture**, then one row per picture with a thumbnail, the word and what it does ("Says: …", "Opens board: …", "Opens: …"). Tap a row to edit it. ↑ and ↓ reorder.
 - **Find ARASAAC pictures for N word-only tiles** appears only when some tiles have no picture. It fills them with the best match and reports how many it found.
 - **Delete this board** asks for confirmation. Folder tiles on other boards that pointed to it then just speak.
@@ -172,14 +197,15 @@ Settings are saved per person as soon as they change.
 </tr>
 </table>
 
-| Section      | What it does                                                                                                                                                                     |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Picture      | Preview, then **Take a photo**, **Choose a photo**, **Search symbols** (ARASAAC picker) and **No picture**. Photos are cropped square and shrunk to 512 px (384 px on the web).  |
-| Words        | **Word on the button** (required, up to 60 characters). **What it says** (optional, up to 300). **Hear it** plays it with the person's voice settings.                           |
-| When pressed | **Just speak**, **Open a board** (choose one of the person's other boards) or **Open an app or website** (with **Test link**). `youtube.com` is saved as `https://youtube.com`.  |
-| Colour       | The eight Fitzgerald key colours.                                                                                                                                                |
-| Save         | Disabled until the form is valid. Missing items are listed in red above it: "Add a word or name.", "Choose which board to open.", "Enter a web address (https://…) or app link." |
-| Delete       | Only when editing. Asks for confirmation.                                                                                                                                        |
+| Section      | What it does                                                                                                                                                                                                                                                                     |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Picture      | A preview drawn exactly like the board tile, then **Take a photo**, **Choose a photo**, **Search symbols** (ARASAAC picker) and **No picture**. On iOS and Android the carer can crop a photo square; on the web it is centred. Photos are shrunk to 512 px (384 px on the web). |
+| Fit          | Shown when there is a picture. **Fill the tile** (crops the edges, the default for photos) or **Show the whole picture** (the default for symbols).                                                                                                                              |
+| Words        | **Word on the button** (required, up to 60 characters). **What it says** (optional, up to 300). **Hear it** plays it with the person's voice settings.                                                                                                                           |
+| When pressed | **Just speak**, **Open a board** (choose one of the person's other boards) or **Open an app or website** (with **Test link**). `youtube.com` is saved as `https://youtube.com`.                                                                                                  |
+| Colour       | The eight Fitzgerald key colours.                                                                                                                                                                                                                                                |
+| Save         | Disabled until the form is valid. Missing items are listed in red above it: "Add a word or name.", "Choose which board to open.", "Enter a web address (https://…) or app link."                                                                                                 |
+| Delete       | Only when editing. Asks for confirmation.                                                                                                                                                                                                                                        |
 
 On iOS and Android, **Take a photo** asks for camera permission first. If it is refused, the carer is told to allow it in Settings. On the web, the browser's camera capture or file picker opens.
 

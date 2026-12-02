@@ -24,10 +24,17 @@ export interface Board extends SyncFields {
   ownerUserId: string;
   name: string;
   columns: number;
+  /** Rows to fit on one screen; null scrolls with square tiles. */
+  rows: number | null;
+  spacing: TileSpacing;
   sortOrder: number;
 }
 
+export type TileSpacing = 'small' | 'medium' | 'large';
+
 export type ImageSource = 'none' | 'arasaac' | 'camera' | 'library';
+/** cover fills the tile (cropping the edges); contain shows the whole picture. */
+export type ImageFit = 'contain' | 'cover';
 export type SymbolAction = 'speak' | 'navigate' | 'open_url';
 
 export interface BoardSymbol extends SyncFields {
@@ -39,6 +46,8 @@ export interface BoardSymbol extends SyncFields {
   imageSource: ImageSource;
   /** ARASAAC pictogram id, or a local file URI for camera/library images. */
   imageRef: string | null;
+  /** Null is automatic: photos fill the tile, symbols show whole. */
+  imageFit: ImageFit | null;
   action: SymbolAction;
   targetBoardId: string | null;
   targetUrl: string | null;

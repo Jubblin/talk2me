@@ -31,6 +31,9 @@ export interface RemoteBoard extends RemoteSyncFields {
   person_id: string;
   name: string;
   columns: number;
+  /** Optional so rows from a server without the layout migration still apply. */
+  grid_rows?: number | null;
+  spacing?: 'small' | 'medium' | 'large';
   sort_order: number;
 }
 
@@ -43,6 +46,7 @@ export interface RemoteSymbol extends RemoteSyncFields {
   image_source: 'none' | 'arasaac' | 'camera' | 'library';
   /** ARASAAC id, or `storage:<path>` for a photo in the symbol-images bucket. */
   image_ref: string | null;
+  image_fit?: 'contain' | 'cover' | null;
   action: 'speak' | 'navigate' | 'open_url';
   target_board_id: string | null;
   target_url: string | null;

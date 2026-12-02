@@ -81,4 +81,14 @@ export const migrations: readonly string[] = [
   ALTER TABLE symbols ADD COLUMN image_remote TEXT;
   CREATE INDEX symbols_pending_download ON symbols(image_ref) WHERE image_ref LIKE 'storage:%';
   `,
+  // 3: grid layout per board, and how a picture fills its tile.
+  // grid_rows NULL means the board scrolls with square tiles; a number fits that
+  // many rows on screen. image_fit NULL means automatic (photos fill the
+  // tile, symbols show whole).
+  `
+  ALTER TABLE boards ADD COLUMN grid_rows INTEGER CHECK (grid_rows BETWEEN 1 AND 12);
+  ALTER TABLE boards ADD COLUMN spacing TEXT NOT NULL DEFAULT 'medium'
+    CHECK (spacing IN ('small', 'medium', 'large'));
+  ALTER TABLE symbols ADD COLUMN image_fit TEXT CHECK (image_fit IN ('contain', 'cover'));
+  `,
 ];
