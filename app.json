@@ -45,7 +45,16 @@
           }
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Talk2Me uses your photos so carers can make picture buttons from familiar people, places and things.",
+          "cameraPermission": "Talk2Me uses the camera so carers can take photos to use as picture buttons.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": true
