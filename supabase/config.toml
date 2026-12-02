@@ -1,0 +1,32 @@
+# Supabase CLI settings for local development (`npx supabase start`).
+# The hosted project (London, eu-west-2) is configured in the Supabase dashboard;
+# see docs/BACKEND.md.
+project_id = "talk2me"
+
+[api]
+schemas = ["public"]
+max_rows = 1000
+
+[db]
+major_version = 15
+
+[auth]
+site_url = "http://localhost:8081"
+additional_redirect_urls = ["talk2me://"]
+# Short-lived access tokens; the app refreshes them.
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true
+
+[auth.password]
+min_length = 10
+
+[storage]
+file_size_limit = "1MiB"
+
+[functions.notify-carers]
+verify_jwt = true
