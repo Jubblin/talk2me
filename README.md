@@ -31,6 +31,10 @@ The current release is **MVP+1**: tap-to-speak boards and a carer editor that wo
 
 > **ARASAAC licence:** pictograms are CC BY-NC-SA (non-commercial). Attribution is shown in Carer settings. This blocks any paid or commercial release until it is cleared: see risk R1 in [docs/RISKS.md](docs/RISKS.md).
 
+## Screens and flows
+
+Every screen, with screenshots and user-flow diagrams, is in [docs/SPEC.md](docs/SPEC.md).
+
 ## Stack
 
 | Concern       | Choice                                                               | Why                                                                                      |
@@ -74,6 +78,8 @@ supabase/
   functions/      notify-carers Edge Function (push alerts)
   tests/          Access-rule tests on plain Postgres
 __tests__/        Jest tests, with an in-memory sql.js Db and a fake backend
+docs/             Spec with screenshots and flows (SPEC.md), backend (BACKEND.md), risk register (RISKS.md)
+scripts/screenshots/  Captures docs/screens from the web build
 ```
 
 ## Data model (offline-first)
