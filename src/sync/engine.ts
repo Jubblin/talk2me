@@ -439,13 +439,23 @@ export class SyncEngine {
     } else if (table === 'boards') {
       const b = row as unknown as RemoteBoard;
       await this.db.run(
-        `INSERT INTO boards (id, owner_user_id, name, columns, sort_order,
+        `INSERT INTO boards (id, owner_user_id, name, columns, grid_rows, spacing, sort_order,
            created_at, updated_at, deleted_at, server_version, dirty)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
          ON CONFLICT(id) DO UPDATE SET name = excluded.name, columns = excluded.columns,
+           grid_rows = excluded.grid_rows, spacing = excluded.spacing,
            sort_order = excluded.sort_order, updated_at = excluded.updated_at,
            deleted_at = excluded.deleted_at, server_version = excluded.server_version, dirty = 0`,
-        [b.id, b.person_id, b.name, b.columns, b.sort_order, ...common],
+        [
+          b.id,
+          b.person_id,
+          b.name,
+          b.columns,
+          b.grid_rows ?? null,
+          b.spacing ?? 'medium',
+          b.sort_order,
+          ...common,
+        ],
       );
     } else {
       const s = row as unknown as RemoteSymbol;
@@ -461,13 +471,13 @@ export class SyncEngine {
       }
       await this.db.run(
         `INSERT INTO symbols (id, board_id, label, speech_text, image_source, image_ref, image_remote,
-           action, target_board_id, target_url, position, background_color,
+           image_fit, action, target_board_id, target_url, position, background_color,
            created_at, updated_at, deleted_at, server_version, dirty)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
          ON CONFLICT(id) DO UPDATE SET board_id = excluded.board_id, label = excluded.label,
            speech_text = excluded.speech_text, image_source = excluded.image_source,
            image_ref = excluded.image_ref, image_remote = excluded.image_remote,
-           action = excluded.action, target_board_id = excluded.target_board_id,
+           image_fit = excluded.image_fit, action = excluded.action, target_board_id = excluded.target_board_id,
            target_url = excluded.target_url, position = excluded.position,
            background_color = excluded.background_color, updated_at = excluded.updated_at,
            deleted_at = excluded.deleted_at, server_version = excluded.server_version, dirty = 0`,
@@ -479,6 +489,7 @@ export class SyncEngine {
           s.image_source,
           imageRef,
           imageRemote,
+          s.image_fit ?? null,
           s.action,
           s.target_board_id,
           s.target_url,

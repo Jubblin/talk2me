@@ -1,5 +1,14 @@
 import type { Db, SqlValue } from '../db/types';
-import type { Board, BoardSymbol, SyncFields, TapEvent, User, UserRole } from './models';
+import type {
+  Board,
+  BoardSymbol,
+  SyncFields,
+  TapEvent,
+  TileSpacing,
+  User,
+  UserRole,
+} from './models';
+import { clampColumns, clampRows, isSpacing } from '../lib/gridLayout';
 import { newId, now, type Clock, type IdFactory } from '../lib/ids';
 
 type Row = Record<string, SqlValue>;
@@ -26,6 +35,8 @@ const toBoard = (r: Row): Board => ({
   ownerUserId: r.owner_user_id as string,
   name: r.name as string,
   columns: r.columns as number,
+  rows: (r.grid_rows as number | null) ?? null,
+  spacing: isSpacing(r.spacing) ? r.spacing : 'medium',
   sortOrder: r.sort_order as number,
   ...syncFrom(r),
 });
@@ -37,6 +48,7 @@ const toSymbol = (r: Row): BoardSymbol => ({
   speechText: (r.speech_text as string | null) ?? null,
   imageSource: r.image_source as BoardSymbol['imageSource'],
   imageRef: (r.image_ref as string | null) ?? null,
+  imageFit: r.image_fit === 'cover' || r.image_fit === 'contain' ? r.image_fit : null,
   action: r.action as BoardSymbol['action'],
   targetBoardId: (r.target_board_id as string | null) ?? null,
   targetUrl: (r.target_url as string | null) ?? null,
@@ -67,6 +79,7 @@ const symbolColumns: Record<keyof SymbolPatch, string> = {
   speechText: 'speech_text',
   imageSource: 'image_source',
   imageRef: 'image_ref',
+  imageFit: 'image_fit',
   action: 'action',
   targetBoardId: 'target_board_id',
   targetUrl: 'target_url',
@@ -87,6 +100,7 @@ export interface NewSymbol {
   speechText?: string | null;
   imageSource?: BoardSymbol['imageSource'];
   imageRef?: string | null;
+  imageFit?: BoardSymbol['imageFit'];
   action?: BoardSymbol['action'];
   targetBoardId?: string | null;
   targetUrl?: string | null;
@@ -204,14 +218,27 @@ export class Store {
     ownerUserId: string;
     name: string;
     columns?: number;
+    rows?: number | null;
+    spacing?: TileSpacing;
     sortOrder?: number;
   }): Promise<Board> {
     const id = this.id();
     const t = this.clock();
     await this.db.run(
-      `INSERT INTO boards (id, owner_user_id, name, columns, sort_order, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [id, input.ownerUserId, input.name, input.columns ?? 4, input.sortOrder ?? 0, t, t],
+      `INSERT INTO boards (id, owner_user_id, name, columns, grid_rows, spacing, sort_order,
+         created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        input.ownerUserId,
+        input.name,
+        clampColumns(input.columns ?? 4),
+        clampRows(input.rows ?? null),
+        input.spacing ?? 'medium',
+        input.sortOrder ?? 0,
+        t,
+        t,
+      ],
     );
     return (await this.getBoard(id))!;
   }
@@ -230,7 +257,10 @@ export class Store {
     return rows.map(toBoard);
   }
 
-  async updateBoard(id: string, patch: { name?: string; columns?: number }): Promise<void> {
+  async updateBoard(
+    id: string,
+    patch: { name?: string; columns?: number; rows?: number | null; spacing?: TileSpacing },
+  ): Promise<void> {
     const sets: string[] = [];
     const params: SqlValue[] = [];
     if (patch.name !== undefined) {
@@ -239,7 +269,15 @@ export class Store {
     }
     if (patch.columns !== undefined) {
       sets.push('columns = ?');
-      params.push(Math.min(12, Math.max(1, Math.round(patch.columns))));
+      params.push(clampColumns(patch.columns));
+    }
+    if (patch.rows !== undefined) {
+      sets.push('grid_rows = ?');
+      params.push(clampRows(patch.rows));
+    }
+    if (patch.spacing !== undefined && isSpacing(patch.spacing)) {
+      sets.push('spacing = ?');
+      params.push(patch.spacing);
     }
     if (sets.length === 0) return;
     await this.db.run(
@@ -282,9 +320,9 @@ export class Store {
     const id = this.id();
     const t = this.clock();
     await this.db.run(
-      `INSERT INTO symbols (id, board_id, label, speech_text, image_source, image_ref, action,
-         target_board_id, target_url, position, background_color, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO symbols (id, board_id, label, speech_text, image_source, image_ref, image_fit,
+         action, target_board_id, target_url, position, background_color, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         input.boardId,
@@ -292,6 +330,7 @@ export class Store {
         input.speechText ?? null,
         input.imageSource ?? 'none',
         input.imageRef ?? null,
+        input.imageFit ?? null,
         input.action ?? 'speak',
         input.targetBoardId ?? null,
         input.targetUrl ?? null,

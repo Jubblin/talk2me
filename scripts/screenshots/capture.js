@@ -194,6 +194,33 @@ const H = 844;
   await page.goBack();
   await btn(page, 'Add a picture').waitFor();
 
+  // ---- Grid size: presets and how they look on the board ----
+  const preset = (name) => page.getByRole('radio', { name: new RegExp(`^${name}:`) }).click();
+  await preset('Extra large');
+  await settle(page);
+  await fullShot(page, 'carer-edit-board-grid');
+  await btn(page, 'Try this board').click();
+  await btn(page, 'Drink').waitFor();
+  await settle(page, 1500);
+  await shot(page, 'board-grid-extra-large');
+  await page.goBack();
+  await btn(page, 'Add a picture').waitFor();
+  await preset('Small');
+  await settle(page);
+  await btn(page, 'Try this board').click();
+  await btn(page, 'Drink').waitFor();
+  await settle(page, 1500);
+  await shot(page, 'board-grid-small');
+  // A narrow, low-end Android phone: the 6 × 5 board drops columns to stay pressable.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await settle(page, 1200);
+  await shot(page, 'board-grid-small-narrow-phone');
+  await page.setViewportSize({ width: W, height: H });
+  await page.goBack();
+  await btn(page, 'Add a picture').waitFor();
+  await preset('Medium');
+  await settle(page);
+
   // ---- ARASAAC picker when offline ----
   offline = true;
   await btn(page, 'Add a picture').click();

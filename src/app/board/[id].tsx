@@ -15,11 +15,13 @@ import { useSync } from '../../sync/SyncProvider';
 import { useFocusedData, useStore } from '../../data/hooks';
 import type { BoardSymbol } from '../../data/models';
 import { createTapGate, pressSymbol, spokenTextOf } from '../../data/press';
+import { gridLayout } from '../../lib/gridLayout';
 import { openLink } from '../../lib/openLink';
 import { speak } from '../../lib/speech';
 import { colors, minTarget } from '../../lib/theme';
 import { SymbolTile } from '../../components/SymbolTile';
 
+/** Spacing of the bar and spoken-text strip (the grid's own gap is set per board). */
 const GAP = 8;
 const HOLD_MS = 1500;
 
@@ -36,7 +38,7 @@ export default function BoardScreen() {
     },
     [id, contentVersion],
   );
-  const [width, setWidth] = useState(0);
+  const [area, setArea] = useState({ width: 0, height: 0 });
   const [lastSpoken, setLastSpoken] = useState('');
   const [holdHint, setHoldHint] = useState(false);
   const gate = useRef(createTapGate()).current;
@@ -57,23 +59,41 @@ export default function BoardScreen() {
     [gate, store, user, settings, tapLogged],
   );
 
-  const columns = data?.board?.columns ?? 4;
-  const tile = width > 0 ? Math.floor((width - GAP * (columns + 1)) / columns) : 0;
+  const board = data?.board;
+  const grid = useMemo(
+    () =>
+      gridLayout({
+        width: area.width,
+        height: area.height,
+        columns: board?.columns ?? 4,
+        rows: board?.rows ?? null,
+        spacing: board?.spacing ?? 'medium',
+      }),
+    [area.width, area.height, board?.columns, board?.rows, board?.spacing],
+  );
+  const { columns, gap, tileWidth, tileHeight } = grid;
+  const rowHeight = tileHeight + gap;
 
   const renderItem = useCallback(
     ({ item }: { item: BoardSymbol }) => (
-      <View style={{ marginLeft: GAP, marginTop: GAP }}>
-        <SymbolTile symbol={item} size={tile} showLabel={settings.showLabels} onPress={onPress} />
+      <View style={{ marginLeft: gap, marginTop: gap }}>
+        <SymbolTile
+          symbol={item}
+          width={tileWidth}
+          height={tileHeight}
+          showLabel={settings.showLabels}
+          onPress={onPress}
+        />
       </View>
     ),
-    [tile, settings.showLabels, onPress],
+    [gap, tileWidth, tileHeight, settings.showLabels, onPress],
   );
   const getItemLayout = useMemo(
     () => (_: unknown, index: number) => {
       const row = Math.floor(index / columns);
-      return { length: tile + GAP, offset: (tile + GAP) * row, index };
+      return { length: rowHeight, offset: rowHeight * row, index };
     },
-    [tile, columns],
+    [rowHeight, columns],
   );
 
   const home = user?.homeBoardId;
@@ -127,7 +147,10 @@ export default function BoardScreen() {
 
       <View
         style={styles.grid}
-        onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
+        onLayout={(e: LayoutChangeEvent) => {
+          const { width, height } = e.nativeEvent.layout;
+          setArea({ width, height });
+        }}
       >
         {data && !data.board && (
           <Text style={styles.empty}>This board was removed. Press Home to go back.</Text>
@@ -135,7 +158,7 @@ export default function BoardScreen() {
         {data?.board && data.symbols.length === 0 && (
           <Text style={styles.empty}>This board is empty. A carer can add pictures from ⚙.</Text>
         )}
-        {tile > 0 && (
+        {tileWidth > 0 && tileHeight > 0 && (
           <FlatList
             key={columns}
             data={data?.symbols ?? []}
@@ -147,7 +170,11 @@ export default function BoardScreen() {
             maxToRenderPerBatch={columns * 2}
             windowSize={5}
             removeClippedSubviews={Platform.OS === 'android'}
-            contentContainerStyle={{ paddingBottom: GAP * 2 }}
+            // A board with a set number of rows moves a whole row at a time,
+            // so tiles never sit half off the screen.
+            snapToInterval={grid.rows ? rowHeight : undefined}
+            decelerationRate={grid.rows ? 'fast' : 'normal'}
+            contentContainerStyle={{ paddingBottom: grid.rows ? gap : GAP * 2 }}
           />
         )}
       </View>
@@ -208,6 +235,6 @@ const styles = StyleSheet.create({
   },
   spokenText: { flex: 1, fontSize: 24, fontWeight: '700', color: colors.text },
   repeat: { fontSize: 24 },
-  grid: { flex: 1, paddingRight: GAP },
+  grid: { flex: 1 },
   empty: { fontSize: 18, color: colors.muted, textAlign: 'center', padding: 24 },
 });

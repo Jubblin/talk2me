@@ -80,6 +80,35 @@ describe('Store (MVP editing)', () => {
     expect(await store.getBoard(board.id)).toMatchObject({ name: 'Main', columns: 12 });
   });
 
+  it('stores a board grid layout and marks it for sync', async () => {
+    const { store, board } = await boardWith([]);
+    expect(board).toMatchObject({ rows: null, spacing: 'medium' });
+    await store.updateBoard(board.id, { columns: 2, rows: 2, spacing: 'large' });
+    expect(await store.getBoard(board.id)).toMatchObject({
+      columns: 2,
+      rows: 2,
+      spacing: 'large',
+      dirty: true,
+    });
+    await store.updateBoard(board.id, { rows: null });
+    expect((await store.getBoard(board.id))?.rows).toBeNull();
+    await store.updateBoard(board.id, { rows: 99 });
+    expect((await store.getBoard(board.id))?.rows).toBe(12);
+  });
+
+  it('stores how a photo fills its tile', async () => {
+    const { store, board } = await boardWith([]);
+    const s = await store.addSymbol({
+      boardId: board.id,
+      label: 'Mum',
+      imageSource: 'camera',
+      imageRef: 'local:symbols/mum.jpg',
+    });
+    expect(s.imageFit).toBeNull();
+    await store.updateSymbol(s.id, { imageFit: 'contain' });
+    expect((await store.getSymbol(s.id))?.imageFit).toBe('contain');
+  });
+
   it('remembers the active user and falls back to a communicator', async () => {
     const { store, user } = await boardWith([]);
     expect((await store.getActiveUser())?.id).toBe(user.id);

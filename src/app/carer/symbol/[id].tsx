@@ -4,7 +4,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useActiveUser } from '../../../data/ActiveUserProvider';
 import { useStore } from '../../../data/hooks';
-import type { Board, BoardSymbol, ImageSource, SymbolAction } from '../../../data/models';
+import type { Board, BoardSymbol, ImageFit, ImageSource, SymbolAction } from '../../../data/models';
 import { normaliseUrl } from '../../../lib/links';
 import { confirm, notify } from '../../../lib/confirm';
 import { cachePictogram, deleteSavedImage, savePickedImage } from '../../../lib/images';
@@ -12,7 +12,8 @@ import { openLink } from '../../../lib/openLink';
 import { speak } from '../../../lib/speech';
 import { colors, tilePalette } from '../../../lib/theme';
 import { ArasaacPicker } from '../../../components/ArasaacPicker';
-import { SymbolImage } from '../../../components/SymbolImage';
+import { SymbolTile } from '../../../components/SymbolTile';
+import { effectiveFit } from '../../../lib/imageFit';
 import { Button, Choice, Field, Muted, Screen, Section } from '../../../components/ui';
 
 interface Draft {
@@ -20,6 +21,7 @@ interface Draft {
   speechText: string;
   imageSource: ImageSource;
   imageRef: string | null;
+  imageFit: ImageFit | null;
   action: SymbolAction;
   targetBoardId: string | null;
   targetUrl: string;
@@ -31,17 +33,40 @@ const emptyDraft: Draft = {
   speechText: '',
   imageSource: 'none',
   imageRef: null,
+  imageFit: null,
   action: 'speak',
   targetBoardId: null,
   targetUrl: '',
   backgroundColor: null,
 };
 
+/** A stand-in symbol so the preview is drawn exactly like a board tile. */
+const previewSymbol = (d: Draft): BoardSymbol => ({
+  id: 'preview',
+  boardId: '',
+  label: d.label || 'No picture',
+  speechText: null,
+  imageSource: d.imageRef ? d.imageSource : 'none',
+  imageRef: d.imageRef,
+  imageFit: d.imageFit,
+  action: d.action,
+  targetBoardId: null,
+  targetUrl: null,
+  position: 0,
+  backgroundColor: d.backgroundColor,
+  createdAt: 0,
+  updatedAt: 0,
+  deletedAt: null,
+  dirty: false,
+  serverVersion: null,
+});
+
 const fromSymbol = (s: BoardSymbol): Draft => ({
   label: s.label,
   speechText: s.speechText ?? '',
   imageSource: s.imageSource,
   imageRef: s.imageRef,
+  imageFit: s.imageFit,
   action: s.action,
   targetBoardId: s.targetBoardId,
   targetUrl: s.targetUrl ?? '',
@@ -109,7 +134,7 @@ export default function EditSymbol() {
       const ref = await savePickedImage(asset.uri, asset.width, asset.height);
       // A photo picked earlier in this edit and now replaced is no longer needed.
       if (draft.imageRef !== original.current) deleteSavedImage(draft.imageRef);
-      set({ imageSource: from, imageRef: ref });
+      set({ imageSource: from, imageRef: ref, imageFit: null });
     } catch (e) {
       notify('Picture', `Could not use that picture: ${(e as Error).message}`);
     } finally {
@@ -132,6 +157,7 @@ export default function EditSymbol() {
       speechText: draft.speechText.trim() || null,
       imageSource: draft.imageRef ? draft.imageSource : ('none' as const),
       imageRef: draft.imageRef,
+      imageFit: draft.imageRef ? draft.imageFit : null,
       action: draft.action,
       targetBoardId: draft.action === 'navigate' ? draft.targetBoardId : null,
       targetUrl: draft.action === 'open_url' ? url : null,
@@ -160,17 +186,20 @@ export default function EditSymbol() {
 
       <Section title="Picture">
         <View style={styles.previewRow}>
-          <View
-            style={[styles.preview, { backgroundColor: draft.backgroundColor ?? colors.surface }]}
-          >
-            {working ? (
+          {working ? (
+            <View style={styles.preview}>
               <ActivityIndicator />
-            ) : draft.imageRef ? (
-              <SymbolImage symbol={draft} style={styles.previewImage} />
-            ) : (
-              <Text style={styles.previewText}>{draft.label || 'No picture'}</Text>
-            )}
-          </View>
+            </View>
+          ) : (
+            <View accessibilityLabel="Preview" accessible>
+              <SymbolTile
+                symbol={previewSymbol(draft)}
+                width={150}
+                height={150}
+                showLabel={settings.showLabels}
+              />
+            </View>
+          )}
           <View style={styles.pictureButtons}>
             <Button label="Take a photo" compact onPress={() => pick('camera')} />
             <Button label="Choose a photo" compact onPress={() => pick('library')} />
@@ -179,11 +208,22 @@ export default function EditSymbol() {
               <Button
                 label="No picture"
                 compact
-                onPress={() => set({ imageSource: 'none', imageRef: null })}
+                onPress={() => set({ imageSource: 'none', imageRef: null, imageFit: null })}
               />
             )}
           </View>
         </View>
+        {!!draft.imageRef && (
+          <Choice
+            label="Fit"
+            value={effectiveFit(draft)}
+            options={[
+              { value: 'cover', label: 'Fill the tile' },
+              { value: 'contain', label: 'Show the whole picture' },
+            ]}
+            onChange={(imageFit) => set({ imageFit })}
+          />
+        )}
       </Section>
 
       <Section title="Words">
@@ -309,6 +349,7 @@ export default function EditSymbol() {
           set({
             imageSource: 'arasaac',
             imageRef: String(p.id),
+            imageFit: null,
             label: draft.label || p.keyword,
           });
           void cachePictogram(p.id);
@@ -331,8 +372,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  previewImage: { width: '100%', height: '100%' },
-  previewText: { fontSize: 22, fontWeight: '800', textAlign: 'center', color: colors.text },
   pictureButtons: { flex: 1, minWidth: 180, gap: 8 },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   swatch: {

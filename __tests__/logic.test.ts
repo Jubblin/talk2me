@@ -3,6 +3,7 @@ import { createTapGate, pressSymbol, spokenTextOf, type PressEffects } from '../
 import { readSettings, defaultSettings } from '../src/data/settings';
 import { normaliseUrl } from '../src/lib/links';
 import { resizeFor } from '../src/lib/imageSize';
+import { effectiveFit } from '../src/lib/imageFit';
 import { bestPictogram, pictogramUrl, searchPictograms } from '../src/lib/arasaac';
 
 const symbol = (patch: Partial<BoardSymbol> = {}): BoardSymbol => ({
@@ -12,6 +13,7 @@ const symbol = (patch: Partial<BoardSymbol> = {}): BoardSymbol => ({
   speechText: null,
   imageSource: 'none',
   imageRef: null,
+  imageFit: null,
   action: 'speak',
   targetBoardId: null,
   targetUrl: null,
@@ -170,5 +172,15 @@ describe('ARASAAC', () => {
       id: 9,
       keyword: 'drink',
     });
+  });
+});
+
+describe('effectiveFit', () => {
+  it('fills the tile with photos and shows symbols whole, unless the carer chose', () => {
+    expect(effectiveFit(symbol({ imageSource: 'camera' }))).toBe('cover');
+    expect(effectiveFit(symbol({ imageSource: 'library' }))).toBe('cover');
+    expect(effectiveFit(symbol({ imageSource: 'arasaac' }))).toBe('contain');
+    expect(effectiveFit(symbol({ imageSource: 'camera', imageFit: 'contain' }))).toBe('contain');
+    expect(effectiveFit(symbol({ imageSource: 'arasaac', imageFit: 'cover' }))).toBe('cover');
   });
 });

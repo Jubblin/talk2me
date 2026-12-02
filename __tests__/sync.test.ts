@@ -84,6 +84,28 @@ describe('SyncEngine', () => {
     expect(again.pulled).toBe(0);
   });
 
+  it('syncs a board grid layout and a photo fit to other devices', async () => {
+    const server = new FakeServer();
+    const a = await device(server, 'a', ANN);
+    const b = await device(server, 'b', ANN);
+    const { board, drink } = await seedPerson(a.store);
+    await a.engine.sync();
+    await b.engine.sync();
+    expect(await b.store.getBoard(board.id)).toMatchObject({ rows: null, spacing: 'medium' });
+
+    tick();
+    await a.store.updateBoard(board.id, { columns: 3, rows: 3, spacing: 'large' });
+    await a.store.updateSymbol(drink.id, { imageFit: 'contain' });
+    ok(await a.engine.sync());
+    ok(await b.engine.sync());
+    expect(await b.store.getBoard(board.id)).toMatchObject({
+      columns: 3,
+      rows: 3,
+      spacing: 'large',
+    });
+    expect((await b.store.getSymbol(drink.id))?.imageFit).toBe('contain');
+  });
+
   it('resolves an offline conflict by keeping the later edit everywhere', async () => {
     const server = new FakeServer();
     const a = await device(server, 'a', ANN);
