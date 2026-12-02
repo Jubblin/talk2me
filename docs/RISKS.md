@@ -45,6 +45,8 @@ Risks that can stop or change a release. Review before each phase sign-off and b
 5. Subject access and deletion: a way to export and delete a person's data on request.
 6. Register with the ICO (data protection fee) if not already.
 
+**Public web build.** The PWA is published to GitHub Pages from `main` (see README, "GitHub Pages"). It is a public site, built with no backend, so anything typed into it stays in that browser. Until R2 is cleared, it is for demos and testing with made-up data only: do not connect it to Supabase or ask real people (or their carers) to use it.
+
 **Already in place.** UK hosting, row level security tested in CI, private photo storage, no hard deletes from the app, carers lose access (and local copies) when removed, short-lived sign-in tokens, sign-out wipes the device.
 
 ## R3: Push alerts carry what was said through third parties

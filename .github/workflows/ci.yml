@@ -25,7 +25,10 @@ jobs:
       - run: npm run typecheck
       - run: npm test -- --ci
       - name: Build web (PWA) bundle
-        run: npx expo export --platform web
+        # Built under the GitHub Pages subpath so path mistakes show up here.
+        env:
+          EXPO_BASE_URL: /talk2me
+        run: npm run build:web
 
   database:
     # Applies every Supabase migration to a fresh Postgres and runs the
