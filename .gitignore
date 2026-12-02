@@ -1,0 +1,16 @@
+node_modules/
+.expo/
+dist/
+web-build/
+coverage/
+expo-env.d.ts
+*.tsbuildinfo
+ios/
+android/
+.env*.local
+.DS_Store
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
