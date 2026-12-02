@@ -59,6 +59,28 @@ const toTap = (r: Row): TapEvent => ({
 
 export type SyncTable = 'users' | 'boards' | 'symbols';
 
+/** Fields a carer can change on a symbol. */
+export type SymbolPatch = Partial<Omit<NewSymbol, 'boardId'>>;
+
+const symbolColumns: Record<keyof SymbolPatch, string> = {
+  label: 'label',
+  speechText: 'speech_text',
+  imageSource: 'image_source',
+  imageRef: 'image_ref',
+  action: 'action',
+  targetBoardId: 'target_board_id',
+  targetUrl: 'target_url',
+  position: 'position',
+  backgroundColor: 'background_color',
+};
+
+export interface SymbolUsage {
+  symbolId: string;
+  spokenText: string;
+  count: number;
+  lastAt: number;
+}
+
 export interface NewSymbol {
   boardId: string;
   label: string;
@@ -85,13 +107,43 @@ export class Store {
 
   /** A stable id for this install, created on first use. Tags tap events. */
   async deviceId(): Promise<string> {
-    const row = await this.db.first<{ value: string }>(
-      "SELECT value FROM meta WHERE key = 'device_id'",
-    );
-    if (row) return row.value;
-    const value = this.id();
-    await this.db.run("INSERT INTO meta (key, value) VALUES ('device_id', ?)", [value]);
+    if (this.cachedDeviceId) return this.cachedDeviceId;
+    let value = await this.getMeta('device_id');
+    if (!value) {
+      value = this.id();
+      await this.setMeta('device_id', value);
+    }
+    this.cachedDeviceId = value;
     return value;
+  }
+
+  private cachedDeviceId: string | null = null;
+
+  async getMeta(key: string): Promise<string | null> {
+    const row = await this.db.first<{ value: string }>('SELECT value FROM meta WHERE key = ?', [
+      key,
+    ]);
+    return row?.value ?? null;
+  }
+
+  async setMeta(key: string, value: string): Promise<void> {
+    await this.db.run(
+      'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+      [key, value],
+    );
+  }
+
+  /** The communicator currently using this device (one device can serve several). */
+  async getActiveUser(): Promise<User | null> {
+    const id = await this.getMeta('active_user_id');
+    const user = id ? await this.getUser(id) : null;
+    if (user && !user.deletedAt) return user;
+    const fallback = (await this.listUsers()).find((u) => u.role === 'communicator');
+    return fallback ?? null;
+  }
+
+  async setActiveUser(userId: string): Promise<void> {
+    await this.setMeta('active_user_id', userId);
   }
 
   // Users
@@ -116,6 +168,27 @@ export class Store {
       'SELECT * FROM users WHERE deleted_at IS NULL ORDER BY display_name',
     );
     return rows.map(toUser);
+  }
+
+  async updateUser(
+    id: string,
+    patch: { displayName?: string; settings?: Record<string, unknown> },
+  ): Promise<void> {
+    const sets: string[] = [];
+    const params: SqlValue[] = [];
+    if (patch.displayName !== undefined) {
+      sets.push('display_name = ?');
+      params.push(patch.displayName);
+    }
+    if (patch.settings !== undefined) {
+      sets.push('settings_json = ?');
+      params.push(JSON.stringify(patch.settings));
+    }
+    if (sets.length === 0) return;
+    await this.db.run(
+      `UPDATE users SET ${sets.join(', ')}, updated_at = ?, dirty = 1 WHERE id = ?`,
+      [...params, this.clock(), id],
+    );
   }
 
   async setHomeBoard(userId: string, boardId: string): Promise<void> {
@@ -157,6 +230,52 @@ export class Store {
     return rows.map(toBoard);
   }
 
+  async updateBoard(id: string, patch: { name?: string; columns?: number }): Promise<void> {
+    const sets: string[] = [];
+    const params: SqlValue[] = [];
+    if (patch.name !== undefined) {
+      sets.push('name = ?');
+      params.push(patch.name);
+    }
+    if (patch.columns !== undefined) {
+      sets.push('columns = ?');
+      params.push(Math.min(12, Math.max(1, Math.round(patch.columns))));
+    }
+    if (sets.length === 0) return;
+    await this.db.run(
+      `UPDATE boards SET ${sets.join(', ')}, updated_at = ?, dirty = 1 WHERE id = ?`,
+      [...params, this.clock(), id],
+    );
+  }
+
+  /**
+   * Delete a board and its symbols. Symbols elsewhere that linked to it fall
+   * back to plain speaking, and an owner's home board pointer is cleared.
+   */
+  async deleteBoard(id: string): Promise<void> {
+    const t = this.clock();
+    await this.db.transaction(async () => {
+      await this.db.run(
+        'UPDATE boards SET deleted_at = ?, updated_at = ?, dirty = 1 WHERE id = ?',
+        [t, t, id],
+      );
+      await this.db.run(
+        `UPDATE symbols SET deleted_at = ?, updated_at = ?, dirty = 1
+         WHERE board_id = ? AND deleted_at IS NULL`,
+        [t, t, id],
+      );
+      await this.db.run(
+        `UPDATE symbols SET action = 'speak', target_board_id = NULL, updated_at = ?, dirty = 1
+         WHERE target_board_id = ? AND deleted_at IS NULL`,
+        [t, id],
+      );
+      await this.db.run(
+        'UPDATE users SET home_board_id = NULL, updated_at = ?, dirty = 1 WHERE home_board_id = ?',
+        [t, id],
+      );
+    });
+  }
+
   // Symbols
 
   async createSymbol(input: NewSymbol): Promise<BoardSymbol> {
@@ -183,6 +302,59 @@ export class Store {
       ],
     );
     return (await this.getSymbol(id))!;
+  }
+
+  /** Append a symbol after the last one on its board. */
+  async addSymbol(input: Omit<NewSymbol, 'position'>): Promise<BoardSymbol> {
+    const row = await this.db.first<{ next: number }>(
+      'SELECT COALESCE(MAX(position) + 1, 0) AS next FROM symbols WHERE board_id = ? AND deleted_at IS NULL',
+      [input.boardId],
+    );
+    return this.createSymbol({ ...input, position: row?.next ?? 0 });
+  }
+
+  async updateSymbol(id: string, patch: SymbolPatch): Promise<void> {
+    const sets: string[] = [];
+    const params: SqlValue[] = [];
+    for (const key of Object.keys(patch) as (keyof SymbolPatch)[]) {
+      const value = patch[key];
+      if (value === undefined) continue;
+      sets.push(`${symbolColumns[key]} = ?`);
+      params.push(value);
+    }
+    if (sets.length === 0) return;
+    await this.db.run(
+      `UPDATE symbols SET ${sets.join(', ')}, updated_at = ?, dirty = 1 WHERE id = ?`,
+      [...params, this.clock(), id],
+    );
+  }
+
+  /** Move a symbol one place earlier (-1) or later (+1) and renumber the board 0..n. */
+  async moveSymbol(id: string, delta: -1 | 1): Promise<void> {
+    const symbol = await this.getSymbol(id);
+    if (!symbol) return;
+    const order = (await this.listSymbols(symbol.boardId)).map((s) => s.id);
+    const from = order.indexOf(id);
+    const to = from + delta;
+    if (from < 0 || to < 0 || to >= order.length) return;
+    order.splice(from, 1);
+    order.splice(to, 0, id);
+    await this.reorderSymbols(symbol.boardId, order);
+  }
+
+  /** Persist a full ordering; only rows whose position changes are touched. */
+  async reorderSymbols(boardId: string, orderedIds: string[]): Promise<void> {
+    const current = new Map((await this.listSymbols(boardId)).map((s) => [s.id, s.position]));
+    const t = this.clock();
+    await this.db.transaction(async () => {
+      for (const [position, id] of orderedIds.entries()) {
+        if (!current.has(id) || current.get(id) === position) continue;
+        await this.db.run(
+          'UPDATE symbols SET position = ?, updated_at = ?, dirty = 1 WHERE id = ?',
+          [position, t, id],
+        );
+      }
+    });
   }
 
   async getSymbol(id: string): Promise<BoardSymbol | null> {
@@ -245,6 +417,22 @@ export class Store {
       [userId, limit],
     );
     return rows.map(toTap);
+  }
+
+  /** Most-pressed symbols for a user since a time, for the carer's activity view. */
+  async symbolUsage(userId: string, since: number, limit = 20): Promise<SymbolUsage[]> {
+    const rows = await this.db.all<Row>(
+      `SELECT symbol_id, spoken_text, COUNT(*) AS n, MAX(occurred_at) AS last_at
+       FROM tap_events WHERE user_id = ? AND occurred_at >= ?
+       GROUP BY symbol_id, spoken_text ORDER BY n DESC, last_at DESC LIMIT ?`,
+      [userId, since, limit],
+    );
+    return rows.map((r) => ({
+      symbolId: r.symbol_id as string,
+      spokenText: r.spoken_text as string,
+      count: r.n as number,
+      lastAt: r.last_at as number,
+    }));
   }
 
   // Sync hooks for the later backend phase

@@ -2,7 +2,29 @@
 
 Talk2Me is an augmentative and alternative communication (AAC) app. A user taps a picture, the device speaks it, and (in a later phase) their carers are alerted. One codebase targets iOS, Android (including low-end devices) and the web as a PWA.
 
-This repository currently holds the **foundations**: the app shell, tooling, CI, and an offline-first local data model. MVP features (boards, speech, editor) come next.
+The current release is the **MVP**: tap-to-speak boards and a carer editor, all on the device. Sharing taps with carers' devices, accounts and the backend come next (MVP+1).
+
+## What it does
+
+**For the person communicating**
+
+- A grid of picture buttons. Tapping one speaks it out loud straight away (device text-to-speech, works offline).
+- Buttons can also open another board (folders, shown with a ▸ and a purple border) or a third-party app or website (shown with ↗). Links open in a new tab on the web so the board stays open.
+- Home and Back buttons, and a bar showing the last thing said. Tap the bar to say it again.
+- Repeat taps within a set time are ignored, which helps with tremor.
+- A starter vocabulary on first run (Home, Food and drink, Feelings), with ARASAAC pictures fetched in the background when online.
+
+**For carers** (press and hold ⚙ for 1.5 seconds, so it is not opened by accident)
+
+- Several people can use one device; switch who is using it, or add someone.
+- Create, rename, delete boards; choose pictures per row and the home board.
+- Add and edit pictures: take a photo, choose one from the library, or search the ARASAAC symbol library. Set the word, what it says, colour (Fitzgerald key), and what pressing it does. Reorder with ↑ ↓.
+- Speech speed and voice, words under pictures on/off, tap delay.
+- Activity: most-used words and the latest presses. Every press is logged locally with who, what, when and which device, ready to sync.
+
+**Images**: photos are shrunk to 512 px and copied into the app's own storage (stored as relative `local:` refs because the iOS document path can change between updates). On the web they are stored as small JPEG data URIs. ARASAAC pictograms are downloaded once on iOS and Android so boards work offline.
+
+> **ARASAAC licence:** pictograms are CC BY-NC-SA (non-commercial). Attribution is shown in Carer settings. If Talk2Me is sold or charged for, check the licence with ARASAAC or offer a commercial symbol set instead.
 
 ## Stack
 
@@ -30,9 +52,12 @@ Add native libraries with `npx expo install <pkg>` so versions match the SDK. Se
 ```
 src/
   app/            Screens (Expo Router). _layout.tsx opens the database.
-  data/           Domain models, Store (data access), StoreProvider (React context)
+    board/[id]    The communicator's board
+    carer/        Carer settings, board editor, picture editor, activity
+  components/     Symbol tile and image, ARASAAC picker, form controls
+  data/           Models, Store, seed content, settings, press handling, React providers
   db/             Db interface, schema + migrations, expo-sqlite adapter
-  lib/            Small helpers (ids, clock)
+  lib/            Speech, images (.web.ts for the PWA), ARASAAC, links, theme
 __tests__/        Jest tests, with an in-memory sql.js Db
 ```
 
