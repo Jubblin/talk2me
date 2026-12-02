@@ -26,6 +26,10 @@ The current release is the **MVP**: tap-to-speak boards and a carer editor, all 
 
 > **ARASAAC licence:** pictograms are CC BY-NC-SA (non-commercial). Attribution is shown in Carer settings. This blocks any paid or commercial release until it is cleared: see risk R1 in [docs/RISKS.md](docs/RISKS.md).
 
+## Screens and flows
+
+Every screen, with screenshots and user-flow diagrams, is in [docs/SPEC.md](docs/SPEC.md).
+
 ## Stack
 
 | Concern       | Choice                                   | Why                                                                                      |
@@ -59,6 +63,8 @@ src/
   db/             Db interface, schema + migrations, expo-sqlite adapter
   lib/            Speech, images (.web.ts for the PWA), ARASAAC, links, theme
 __tests__/        Jest tests, with an in-memory sql.js Db
+docs/             Spec with screenshots and flows (SPEC.md), risk register (RISKS.md)
+scripts/screenshots/  Captures docs/screens from the web build
 ```
 
 ## Data model (offline-first)
