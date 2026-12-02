@@ -82,3 +82,16 @@ export function imageUriFor(s: Pick<BoardSymbol, 'imageSource' | 'imageRef'>): s
     return new File(Paths.document, s.imageRef.slice(LOCAL.length)).uri;
   return s.imageRef;
 }
+
+/** The bytes of a photo this app saved, for uploading. */
+export async function readImageBytes(ref: string): Promise<Uint8Array> {
+  if (!ref.startsWith(LOCAL)) throw new Error('Not a saved photo');
+  return new File(Paths.document, ref.slice(LOCAL.length)).bytes();
+}
+
+/** Save a photo downloaded from the backend and return its ref. */
+export async function saveImageBytes(bytes: Uint8Array): Promise<string> {
+  const name = `${newId()}.jpg`;
+  await new File(folder('symbols'), name).write(bytes);
+  return `${LOCAL}symbols/${name}`;
+}

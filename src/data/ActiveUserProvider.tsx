@@ -23,6 +23,10 @@ interface ActiveUserValue {
   /** Re-read the active user after a change in the carer area. */
   refresh(): Promise<void>;
   switchTo(userId: string): Promise<void>;
+  /** Tell open screens that content changed (e.g. after a sync). */
+  contentChanged(): void;
+  /** Start again after the local data was replaced (sign-out, account switch). */
+  reset(): void;
 }
 
 const Ctx = createContext<ActiveUserValue | null>(null);
@@ -36,6 +40,7 @@ export function ActiveUserProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [contentVersion, setContentVersion] = useState(0);
+  const [epoch, setEpoch] = useState(0);
 
   const refresh = useCallback(async () => {
     setUser(await store.getActiveUser());
@@ -44,7 +49,9 @@ export function ActiveUserProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const seeded = await ensureStarterContent(store);
+      // A carer's own phone does not need a starter vocabulary of its own.
+      const isCarerDevice = (await store.getMeta('device_mode')) === 'care';
+      const seeded = isCarerDevice ? [] : await ensureStarterContent(store);
       if (!cancelled) {
         await refresh();
         setLoading(false);
@@ -66,7 +73,7 @@ export function ActiveUserProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [store, refresh]);
+  }, [store, refresh, epoch]);
 
   const switchTo = useCallback(
     async (userId: string) => {
@@ -76,9 +83,30 @@ export function ActiveUserProvider({ children }: { children: ReactNode }) {
     [store, refresh],
   );
 
+  const contentChanged = useCallback(() => {
+    setContentVersion((v) => v + 1);
+    void refresh();
+  }, [refresh]);
+
+  const reset = useCallback(() => {
+    setLoading(true);
+    setUser(null);
+    setEpoch((e) => e + 1);
+    setContentVersion((v) => v + 1);
+  }, []);
+
   const value = useMemo<ActiveUserValue>(
-    () => ({ user, settings: readSettings(user), loading, contentVersion, refresh, switchTo }),
-    [user, loading, contentVersion, refresh, switchTo],
+    () => ({
+      user,
+      settings: readSettings(user),
+      loading,
+      contentVersion,
+      refresh,
+      switchTo,
+      contentChanged,
+      reset,
+    }),
+    [user, loading, contentVersion, refresh, switchTo, contentChanged, reset],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

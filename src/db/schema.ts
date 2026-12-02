@@ -74,4 +74,11 @@ export const migrations: readonly string[] = [
   CREATE INDEX tap_events_unsynced ON tap_events(occurred_at) WHERE synced_at IS NULL;
   CREATE INDEX tap_events_user_time ON tap_events(user_id, occurred_at);
   `,
+  // 2: backend sync. Remembers which storage upload a symbol's photo came
+  // from, so a photo is uploaded once and not re-downloaded on the device
+  // that took it.
+  `
+  ALTER TABLE symbols ADD COLUMN image_remote TEXT;
+  CREATE INDEX symbols_pending_download ON symbols(image_ref) WHERE image_ref LIKE 'storage:%';
+  `,
 ];

@@ -2,12 +2,20 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useStoreState } from './StoreProvider';
 import type { Store } from './store';
+import type { Db } from '../db/types';
 
 /** The ready Store. Screens only mount once the store is open (see the root layout). */
 export function useStore(): Store {
   const state = useStoreState();
   if (state.status !== 'ready') throw new Error('Store used before it was ready');
   return state.store;
+}
+
+/** The raw database, for the sync engine. */
+export function useDb(): Db {
+  const state = useStoreState();
+  if (state.status !== 'ready') throw new Error('Database used before it was ready');
+  return state.db;
 }
 
 /**

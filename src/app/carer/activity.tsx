@@ -35,8 +35,8 @@ export default function Activity() {
   return (
     <Screen>
       <Muted>
-        Every press is saved on this device. Sharing it with carers&apos; devices comes in the next
-        release.
+        {user ? `${user.displayName}: ` : ''}every press is saved, and shared with carers&apos;
+        devices when signed in.
       </Muted>
       <Section title="Most used">
         <Choice

@@ -8,11 +8,14 @@ import { ARASAAC_CREDIT } from '../../lib/arasaac';
 import { speak, voicesFor, type VoiceOption } from '../../lib/speech';
 import { colors, minTarget } from '../../lib/theme';
 import { Button, Choice, Field, Muted, Screen, Section } from '../../components/ui';
+import { SyncStatus } from '../../components/SyncStatus';
+import { useSync } from '../../sync/SyncProvider';
 
 /** Carer hub: who is using the device, their boards, and speech settings. */
 export default function CarerHome() {
   const store = useStore();
   const { user, settings, refresh, switchTo } = useActiveUser();
+  const sync = useSync();
   const { data, reload } = useFocusedData(
     async (s) => ({
       users: (await s.listUsers()).filter((u) => u.role === 'communicator'),
@@ -68,12 +71,35 @@ export default function CarerHome() {
 
   return (
     <Screen>
-      <Button
-        label="Back to talking"
-        variant="primary"
-        onPress={backToTalking}
-        disabled={!user?.homeBoardId}
-      />
+      {sync.mode === 'care' ? (
+        <Button
+          label="Dashboard"
+          variant="primary"
+          onPress={() => router.dismissTo('/carer/dashboard')}
+        />
+      ) : (
+        <Button
+          label="Back to talking"
+          variant="primary"
+          onPress={backToTalking}
+          disabled={!user?.homeBoardId}
+        />
+      )}
+
+      <Section title="Account and sync">
+        <SyncStatus />
+        <View style={styles.inline}>
+          <View style={{ flex: 1 }}>
+            <Button
+              label={sync.account ? 'Account' : 'Sign in'}
+              onPress={() => router.push('/carer/account')}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button label="Carers" onPress={() => router.push('/carer/sharing')} />
+          </View>
+        </View>
+      </Section>
 
       <Section title="Who is using this device">
         <Choice

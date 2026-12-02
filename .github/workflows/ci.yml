@@ -26,3 +26,24 @@ jobs:
       - run: npm test -- --ci
       - name: Build web (PWA) bundle
         run: npx expo export --platform web
+
+  database:
+    # Applies every Supabase migration to a fresh Postgres and runs the
+    # access-rule tests (who can see and change which person's data).
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash supabase/tests/run.sh

@@ -2,7 +2,7 @@
 
 Talk2Me is an augmentative and alternative communication (AAC) app. A user taps a picture, the device speaks it, and (in a later phase) their carers are alerted. One codebase targets iOS, Android (including low-end devices) and the web as a PWA.
 
-The current release is the **MVP**: tap-to-speak boards and a carer editor, all on the device. Sharing taps with carers' devices, accounts and the backend come next (MVP+1).
+The current release is **MVP+1**: tap-to-speak boards and a carer editor that work fully offline, plus optional carer accounts that sync boards, pictures and every press across devices, a live carer dashboard, and alerts on carers' phones. See [docs/BACKEND.md](docs/BACKEND.md).
 
 ## What it does
 
@@ -20,7 +20,12 @@ The current release is the **MVP**: tap-to-speak boards and a carer editor, all 
 - Create, rename, delete boards; choose pictures per row and the home board.
 - Add and edit pictures: take a photo, choose one from the library, or search the ARASAAC symbol library. Set the word, what it says, colour (Fitzgerald key), and what pressing it does. Reorder with ↑ ↓.
 - Speech speed and voice, words under pictures on/off, tap delay.
-- Activity: most-used words and the latest presses. Every press is logged locally with who, what, when and which device, ready to sync.
+- Activity: most-used words and the latest presses. Every press is logged with who, what, when and which device.
+- **Account and sync**: sign in to keep a person's boards, pictures and activity in step across their tablet and carers' phones. Works offline and catches up when back online.
+- **Carers**: one carer can look after many people, and a person can have many carers. Admins invite carers with a one-time code and can remove them.
+- **This device is for**: _Talking_ (a person's own device) or _Caring_ (opens on the dashboard, shows each press live, and push alerts on iOS and Android).
+
+**Dashboard** (caring devices): everyone you look after, what they said last, how much today and their most used words, updating live.
 
 **Images**: photos are shrunk to 512 px and copied into the app's own storage (stored as relative `local:` refs because the iOS document path can change between updates). On the web they are stored as small JPEG data URIs. ARASAAC pictograms are downloaded once on iOS and Android so boards work offline.
 
@@ -32,14 +37,16 @@ Every screen, with screenshots and user-flow diagrams, is in [docs/SPEC.md](docs
 
 ## Stack
 
-| Concern       | Choice                                   | Why                                                                                      |
-| ------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------- |
-| App framework | React Native + Expo SDK 58, TypeScript   | One codebase for iOS, Android and web; EAS handles store builds and over-the-air updates |
-| Navigation    | Expo Router (`src/app/`)                 | File-based screens, deep links, works on web URLs                                        |
-| Local data    | `expo-sqlite`                            | Real SQLite on device, wasm + OPFS on web; fast and small on low-end Android             |
-| Tests         | Jest (`jest-expo`) + `sql.js`            | Data layer tests run against real SQLite in Node                                         |
-| Lint / format | ESLint (`eslint-config-expo`) + Prettier |                                                                                          |
-| CI            | GitHub Actions                           | Lint, format, type check, tests, web build on every PR                                   |
+| Concern       | Choice                                                               | Why                                                                                      |
+| ------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| App framework | React Native + Expo SDK 58, TypeScript                               | One codebase for iOS, Android and web; EAS handles store builds and over-the-air updates |
+| Navigation    | Expo Router (`src/app/`)                                             | File-based screens, deep links, works on web URLs                                        |
+| Local data    | `expo-sqlite`                                                        | Real SQLite on device, wasm + OPFS on web; fast and small on low-end Android             |
+| Tests         | Jest (`jest-expo`) + `sql.js`                                        | Data layer tests run against real SQLite in Node                                         |
+| Lint / format | ESLint (`eslint-config-expo`) + Prettier                             |                                                                                          |
+| Backend       | Supabase (London): Postgres, Auth, Storage, Realtime, Edge Functions | UK hosting, row level security for carer access, open source; see `docs/BACKEND.md`      |
+| Push alerts   | `expo-notifications` + Expo push service                             | One API for APNs and FCM                                                                 |
+| CI            | GitHub Actions                                                       | Lint, format, type check, tests, web build, database access-rule tests on every PR       |
 
 ## Getting started
 
@@ -47,7 +54,10 @@ Every screen, with screenshots and user-flow diagrams, is in [docs/SPEC.md](docs
 npm install
 npm start        # then press i (iOS), a (Android) or w (web)
 npm run check    # lint + format + typecheck + tests
+npm run test:db  # backend migrations + access rules on a local Postgres
 ```
+
+Without a `.env` the app runs on one device with no backend, as before. To connect a backend, copy `.env.example` to `.env` (see `docs/BACKEND.md`).
 
 Add native libraries with `npx expo install <pkg>` so versions match the SDK. See `AGENTS.md` for Expo conventions.
 
@@ -62,8 +72,13 @@ src/
   data/           Models, Store, seed content, settings, press handling, React providers
   db/             Db interface, schema + migrations, expo-sqlite adapter
   lib/            Speech, images (.web.ts for the PWA), ARASAAC, links, theme
-__tests__/        Jest tests, with an in-memory sql.js Db
-docs/             Spec with screenshots and flows (SPEC.md), risk register (RISKS.md)
+  sync/           Sync engine, Supabase client, push alerts, SyncProvider
+supabase/
+  migrations/     Backend schema and row level security
+  functions/      notify-carers Edge Function (push alerts)
+  tests/          Access-rule tests on plain Postgres
+__tests__/        Jest tests, with an in-memory sql.js Db and a fake backend
+docs/             Spec with screenshots and flows (SPEC.md), backend (BACKEND.md), risk register (RISKS.md)
 scripts/screenshots/  Captures docs/screens from the web build
 ```
 
