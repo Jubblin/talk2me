@@ -24,7 +24,7 @@ The current release is the **MVP**: tap-to-speak boards and a carer editor, all 
 
 **Images**: photos are shrunk to 512 px and copied into the app's own storage (stored as relative `local:` refs because the iOS document path can change between updates). On the web they are stored as small JPEG data URIs. ARASAAC pictograms are downloaded once on iOS and Android so boards work offline.
 
-> **ARASAAC licence:** pictograms are CC BY-NC-SA (non-commercial). Attribution is shown in Carer settings. If Talk2Me is sold or charged for, check the licence with ARASAAC or offer a commercial symbol set instead.
+> **ARASAAC licence:** pictograms are CC BY-NC-SA (non-commercial). Attribution is shown in Carer settings. This blocks any paid or commercial release until it is cleared: see risk R1 in [docs/RISKS.md](docs/RISKS.md).
 
 ## Stack
 
