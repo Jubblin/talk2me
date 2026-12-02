@@ -70,3 +70,7 @@ Never put the `service_role` key or database password in the app or in this repo
 - `npm test` runs the sync engine against an in-memory fake backend with the same rules (`__tests__/fakeRemote.ts`).
 - `npm run test:db` applies every migration to a plain Postgres (with a small stand-in for Supabase's `auth` and `storage` schemas) and runs the access-rule tests in `supabase/tests`. Needs `psql` and a Postgres you can create databases on (set `PGHOST`, `PGUSER`, etc.). CI runs it against Postgres 15.
 - With Docker, `npx supabase start` runs the full stack locally; point `.env` at the URL and anon key it prints.
+
+## Why not a git repository?
+
+Using a git repo as the data store was assessed and rejected for live user data (no per-person access control, no live alerts, permanent history conflicts with erasure). A public content repo for board templates is a possible later addition. See [ADR 0001](adr/0001-git-repo-as-backend-store.md).
