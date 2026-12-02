@@ -3,7 +3,8 @@
  *
  * Licence: CC BY-NC-SA 4.0. Pictograms are the property of the Government of
  * Aragón, created by Sergio Palao for ARASAAC. Attribution is shown in the
- * carer area. The NC (non-commercial) term matters if Talk2Me is sold.
+ * carer area. The NC (non-commercial) term blocks any paid release until
+ * cleared: see risk R1 in docs/RISKS.md.
  */
 export const ARASAAC_CREDIT =
   'Pictograms: Sergio Palao. Origin: ARASAAC (https://arasaac.org). Licence: CC (BY-NC-SA). Owner: Government of Aragón (Spain).';
