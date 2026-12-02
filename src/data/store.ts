@@ -323,6 +323,8 @@ export class Store {
       params.push(value);
     }
     if (sets.length === 0) return;
+    // A new picture needs a new upload.
+    if (patch.imageRef !== undefined) sets.push('image_remote = NULL');
     await this.db.run(
       `UPDATE symbols SET ${sets.join(', ')}, updated_at = ?, dirty = 1 WHERE id = ?`,
       [...params, this.clock(), id],
@@ -435,7 +437,15 @@ export class Store {
     }));
   }
 
-  // Sync hooks for the later backend phase
+  async countTaps(userId: string, since: number): Promise<number> {
+    const r = await this.db.first<{ n: number }>(
+      'SELECT COUNT(*) AS n FROM tap_events WHERE user_id = ? AND occurred_at >= ?',
+      [userId, since],
+    );
+    return r?.n ?? 0;
+  }
+
+  // Sync hooks for the backend
 
   /** Oldest unsynced tap events first, in batches. */
   async unsyncedTaps(limit = 500): Promise<TapEvent[]> {
