@@ -1,0 +1,59 @@
+name: Deploy PWA to GitHub Pages
+
+# Builds the web (PWA) export and publishes it to GitHub Pages on every push to
+# main (that is, every merged PR). The site is public even though the repo is
+# private. See README "Web / PWA hosting" and docs/RISKS.md R2 before pointing
+# it at a real backend.
+#
+# One-off setup in the repo: Settings > Pages > Build and deployment >
+# Source: "GitHub Actions".
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; let an in-progress deploy finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: npm ci
+      - name: Build web (PWA) bundle
+        # base_path is "/talk2me" on <owner>.github.io/talk2me, or "" with a
+        # custom domain. No Supabase settings are passed, so the site runs
+        # without a backend (data stays in the browser) until R2 is cleared.
+        env:
+          EXPO_BASE_URL: ${{ steps.pages.outputs.base_path }}
+        run: npm run build:web
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

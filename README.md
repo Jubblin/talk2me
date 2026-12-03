@@ -107,4 +107,23 @@ Cross-Origin-Embedder-Policy: credentialless
 Cross-Origin-Opener-Policy: same-origin
 ```
 
-The dev server already sends these (see `metro.config.js`).
+The dev server already sends these (see `metro.config.js`). Hosts that cannot set headers, such as GitHub Pages, are covered by `public/coi-sw.js`: a small service worker that adds the two headers to the app's own responses. On the first visit the page registers it and reloads once. It caches nothing. The worker sends the same `credentialless` policy as other hosts, so browsers that do not support it (check Safari before relying on the PWA there) behave the same as on any host.
+
+`npm run build:web` runs `expo export` and then `scripts/web-pwa.js`, which adds the web app manifest and icons (`public/icons/`), links the service worker, and copies `index.html` to `404.html` so refreshing or opening a deep link such as `/carer/dashboard` loads the app on static hosts.
+
+To serve the app from a subpath, set `EXPO_BASE_URL` when building (it sets Expo's `experiments.baseUrl` through `app.config.js`):
+
+```bash
+EXPO_BASE_URL=/talk2me npm run build:web
+```
+
+### GitHub Pages
+
+`.github/workflows/pages.yml` builds and deploys the PWA on every push to `main` (every merged PR), and can be run by hand from the Actions tab. The site is at `https://jubblin.github.io/talk2me/`, or at the root of a custom domain if one is set (the base path comes from the Pages settings automatically).
+
+One-off setup, done by a repo admin in GitHub:
+
+1. **Settings › Pages › Build and deployment › Source: GitHub Actions.**
+2. The repo is private. Pages for private repos needs a paid plan (GitHub Pro, Team or Enterprise). **The published site is public** even though the code is not.
+
+The Pages build is given no Supabase settings, so the site runs with no backend: everything stays in the visitor's browser, as in the MVP. Do not add `EXPO_PUBLIC_SUPABASE_*` to this workflow, or invite real people to use the public site, until R2 in `docs/RISKS.md` is cleared.
