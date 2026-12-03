@@ -78,7 +78,7 @@ supabase/
   functions/      notify-carers Edge Function (push alerts)
   tests/          Access-rule tests on plain Postgres
 __tests__/        Jest tests, with an in-memory sql.js Db and a fake backend
-docs/             Spec with screenshots and flows (SPEC.md), backend (BACKEND.md), risk register (RISKS.md)
+docs/             Spec with screenshots and flows (SPEC.md), backend (BACKEND.md), risk register (RISKS.md), Cloudflare hosting assessment (HOSTING-CLOUDFLARE.md)
 scripts/screenshots/  Captures docs/screens from the web build
 ```
 
